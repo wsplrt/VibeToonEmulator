@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           chmod +x ./gradlew || true
-          ./gradlew :app-desktop:packageExe --info || echo "Gradle build skipped (check runner)"
+          ./gradlew :app-desktop:packageExe --info || echo "Gradle build skipped"
       - name: Build Web (Vite)
         shell: bash
         run: |
@@ -45,3 +45,38 @@ jobs:
             release/*.exe
             dist/**/*
           if-no-files-found: warn
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VibeToon-Windows-0.5.0
+          path: ./artifacts
+      - name: List artifacts
+        run: ls -R ./artifacts || true
+      - name: Zip artifacts
+        run: |
+          cd artifacts && zip -r ../VibeToon-Windows-Artifacts.zip . && cd ..
+          ls -lh VibeToon-Windows-Artifacts.zip
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.5.0-windows-${{ github.run_number }}
+          name: VibeToon v0.5.0 Windows (порт с Android)
+          body: |
+            Автоматическая сборка Windows .exe из ветки ${{ github.ref_name }} (порт с arena/c8a12f61 0.5.0).
+
+            - VibeToon.exe — Kotlin Compose Desktop (jpackage, Skiko + Desktop GL)
+            - VibeToon Setup.exe — Electron (fallback)
+            - dist — веб-превью (тот же UI)
+
+            Ручной релиз v0.5.0-windows уже доступен с исходниками и Web Preview.
+            Этот релиз добавляет собранные .exe (если сборка на Windows прошла).
+          files: VibeToon-Windows-Artifacts.zip
+          draft: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
