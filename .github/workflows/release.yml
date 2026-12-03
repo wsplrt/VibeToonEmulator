@@ -1,0 +1,44 @@
+name: Release Windows
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag for release (e.g. v0.5.0-windows)"
+        required: true
+        default: "v0.5.0-windows"
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web preview
+        run: |
+          npm ci
+          npm run build
+          zip -r VibeToon-Web-Preview.zip dist
+          tar -czf VibeToon-Emulator-Source.tar.gz --exclude=node_modules --exclude=.git --exclude=dist --exclude=release --exclude=app-desktop/build --exclude=core/build --exclude=shim/build .
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: VibeToon ${{ inputs.tag || github.ref_name }} Windows
+          body: |
+            Полный порт VibeToon 0.5.0 на Windows (Android -> Win32, реалтайм эмуляция).
+            Источник: arena/c8a12f61 (последняя ветка, новее v0.4.7).
+            Внутри:
+            - Исходники (core 322 файла + bridge + C++ Desktop GL)
+            - Web Preview (dist)
+            - Инструкция: npm ci && npm run build:win  или  ./gradlew :app-desktop:packageExe
+          files: |
+            VibeToon-Web-Preview.zip
+            VibeToon-Emulator-Source.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
