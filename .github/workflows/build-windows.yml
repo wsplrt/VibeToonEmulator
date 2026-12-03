@@ -17,31 +17,28 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build Kotlin .exe (Compose Desktop)
-        id: kotlin
+      - name: Build Kotlin .exe
         shell: bash
         run: |
           chmod +x ./gradlew || true
-          echo "=== CORE ==="
           ./gradlew :core:build --info --stacktrace > /tmp/core.log 2>&1 || true
-          tail -n 300 /tmp/core.log
-          echo "=== SHIM ==="
           ./gradlew :shim:build --info --stacktrace > /tmp/shim.log 2>&1 || true
-          tail -n 300 /tmp/shim.log
-          echo "=== APP ==="
           ./gradlew :app-desktop:compileKotlin --info --stacktrace > /tmp/compile.log 2>&1 || true
-          tail -n 500 /tmp/compile.log
-          echo "=== PACKAGE ==="
+          echo "=== COMPILE ERRORS ==="
+          grep -n "e:" /tmp/compile.log | head -n 200 || echo "no e: lines"
+          grep -n "error" /tmp/compile.log -i | head -n 200 || echo "no error"
           ./gradlew :app-desktop:packageExe --info --stacktrace > /tmp/app.log 2>&1 || true
-          tail -n 500 /tmp/app.log
-          echo "=== BUILD OUTPUT ==="
-          ls -R app-desktop/build 2>&1 | head -n 400 || echo "no build dir"
-          find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) 2>&1 | head -n 20
+          tail -n 200 /tmp/app.log
+          ls -R app-desktop/build 2>&1 | head -n 200 || true
           mkdir -p logs
-          cp /tmp/*.log logs/ 2>&1 | head
+          cp /tmp/*.log logs/ || true
+          # save errors
+          grep -n "e:" /tmp/compile.log | head -n 200 > logs/compile_errors.txt || true
+          grep -n "e:" /tmp/app.log | head -n 200 > logs/app_errors.txt || true
+          cat logs/compile_errors.txt | head -n 100
           ls -lh logs/
 
-      - name: Build Web (Vite)
+      - name: Build Web
         shell: bash
         run: |
           npm ci
@@ -52,18 +49,12 @@ jobs:
         shell: bash
         run: |
           mkdir -p gather
-          cp -r dist gather/dist 2>&1 | head
-          find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) -exec cp -v {} gather/ \; 2>&1 | head -n 20
-          cp -r logs gather/logs 2>&1 | head
-          ls -R gather 2>&1 | head -n 300
+          cp -r dist gather/dist || true
+          find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) -exec cp -v {} gather/ \; 2>&1 | head
+          cp -r logs gather/logs || true
+          ls -R gather 2>&1 | head -n 200
           find gather -type f -exec ls -lh {} \; > gather/MANIFEST.txt 2>&1 | head -n 100
-          cat gather/MANIFEST.txt 2>&1 | head -n 100
-          echo "LOGS TAIL" > gather/BUILD_TAIL.txt
-          echo "=== core ===" >> gather/BUILD_TAIL.txt; tail -n 100 /tmp/core.log >> gather/BUILD_TAIL.txt 2>&1 | head
-          echo "=== shim ===" >> gather/BUILD_TAIL.txt; tail -n 100 /tmp/shim.log >> gather/BUILD_TAIL.txt 2>&1 | head
-          echo "=== compile ===" >> gather/BUILD_TAIL.txt; tail -n 200 /tmp/compile.log >> gather/BUILD_TAIL.txt 2>&1 | head
-          echo "=== app ===" >> gather/BUILD_TAIL.txt; tail -n 300 /tmp/app.log >> gather/BUILD_TAIL.txt 2>&1 | head
-          cat gather/BUILD_TAIL.txt 2>&1 | head -n 300
+          cat gather/MANIFEST.txt | head -n 100
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -82,25 +73,27 @@ jobs:
         with:
           name: VibeToon-Windows-0.5.0
           path: ./artifacts
-      - name: List artifacts
-        run: ls -R ./artifacts 2>&1 | head -n 300; cat ./artifacts/MANIFEST.txt 2>&1 | head -n 100 || true; cat ./artifacts/BUILD_TAIL.txt 2>&1 | head -n 300 || true
       - name: Prepare body
         run: |
           echo "Автоматическая сборка Windows — ветка ${{ github.ref_name }} (arena/c8a12f61 0.5.0)." > body.txt
           echo "" >> body.txt
-          echo "Содержимое:" >> body.txt
+          echo "MANIFEST:" >> body.txt
           cat ./artifacts/MANIFEST.txt >> body.txt 2>&1 | head -n 100 || echo "no manifest" >> body.txt
           echo "" >> body.txt
-          echo "Лог сборки (хвост):" >> body.txt
+          echo "COMPILE ERRORS:" >> body.txt
           echo '```' >> body.txt
-          tail -n 400 ./artifacts/BUILD_TAIL.txt >> body.txt 2>&1 | head -n 500 || echo "no log" >> body.txt
+          cat ./artifacts/logs/compile_errors.txt >> body.txt 2>&1 | head -n 200 || echo "no compile_errors" >> body.txt
           echo '```' >> body.txt
-          cat body.txt | head -n 600
-      - name: Zip artifacts
+          echo "" >> body.txt
+          echo "APP ERRORS:" >> body.txt
+          echo '```' >> body.txt
+          cat ./artifacts/logs/app_errors.txt >> body.txt 2>&1 | head -n 200 || echo "no app_errors" >> body.txt
+          echo '```' >> body.txt
+          cat body.txt | head -n 800
+      - name: Zip
         run: |
           cd artifacts && zip -r ../VibeToon-Windows-Artifacts.zip . && cd ..
           ls -lh VibeToon-Windows-Artifacts.zip
-          unzip -l VibeToon-Windows-Artifacts.zip | head -n 100
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
