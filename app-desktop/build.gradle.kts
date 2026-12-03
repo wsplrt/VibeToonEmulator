@@ -28,7 +28,7 @@ compose.desktop {
     application {
         mainClass = "com.vibetoon.desktop.MainKt"
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
+            targetFormats(TargetFormat.Exe)
             packageName = "VibeToon"
             packageVersion = "0.5.0"
             vendor = "hochykvasik"

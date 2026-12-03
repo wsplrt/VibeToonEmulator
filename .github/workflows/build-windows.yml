@@ -16,31 +16,46 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build Kotlin .exe (Compose Desktop)
+
+      - name: Build Kotlin .exe (Compose Desktop) — log captured
         shell: bash
         run: |
           chmod +x ./gradlew || true
-          ./gradlew :core:build --info || true
-          ./gradlew :shim:build --info || true
-          ./gradlew :app-desktop:packageExe --info --stacktrace
+          echo "=== CORE ==="
+          ./gradlew :core:build --info --stacktrace > /tmp/core.log 2>&1 || true
+          cat /tmp/core.log | tail -n 200
+          echo "=== SHIM ==="
+          ./gradlew :shim:build --info --stacktrace > /tmp/shim.log 2>&1 || true
+          cat /tmp/shim.log | tail -n 200
+          echo "=== APP-DESKTOP packageExe ==="
+          ./gradlew :app-desktop:packageExe --info --stacktrace > /tmp/app.log 2>&1 || true
+          cat /tmp/app.log | tail -n 500
           echo "=== BUILD OUTPUT ==="
-          ls -R app-desktop/build 2>&1 | head -n 300 || echo "no build dir"
+          ls -R app-desktop/build 2>&1 | head -n 400 || echo "no build dir"
           find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) 2>&1 | head -n 20
+          # save logs
+          mkdir -p logs
+          cp /tmp/*.log logs/ 2>&1 | head
+          ls -lh logs/
+
       - name: Build Web (Vite)
         shell: bash
         run: |
           npm ci
           npm run build
           ls -lh dist
+
       - name: Gather
         shell: bash
         run: |
           mkdir -p gather
-          cp -r dist gather/dist || true
+          cp -r dist gather/dist 2>&1 | head
           find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) -exec cp -v {} gather/ \; 2>&1 | head -n 20
-          ls -lh gather || true
-          find gather -type f -exec ls -lh {} \; > gather/MANIFEST.txt 2>&1 | head -n 50
+          cp -r logs gather/logs 2>&1 | head
+          ls -R gather 2>&1 | head -n 200
+          find gather -type f -exec ls -lh {} \; > gather/MANIFEST.txt 2>&1 | head -n 100
           cat gather/MANIFEST.txt 2>&1 | head -n 100
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -59,7 +74,7 @@ jobs:
           name: VibeToon-Windows-0.5.0
           path: ./artifacts
       - name: List artifacts
-        run: ls -R ./artifacts || true
+        run: ls -R ./artifacts 2>&1 | head -n 200; cat ./artifacts/MANIFEST.txt 2>&1 | head -n 100 || true
       - name: Zip artifacts
         run: |
           cd artifacts && zip -r ../VibeToon-Windows-Artifacts.zip . && cd ..
@@ -72,9 +87,9 @@ jobs:
           name: VibeToon v0.5.0 Windows (порт с Android)
           body: |
             Автоматическая сборка Windows — ветка ${{ github.ref_name }} (arena/c8a12f61 0.5.0).
-            - VibeToon.exe / VibeToon.msi — Kotlin Compose Desktop (Skiko + Desktop GL), нативный без Electron (если в MANIFEST есть)
-            - dist — веб-превью
-            Ручной релиз v0.5.0-windows-1.1 уже содержит веб-превью + сорцы.
+            - Если `VibeToon.exe` есть — нативный Kotlin Compose Desktop (без Electron)
+            - `dist/` — веб-превью
+            - `logs/` — логи Gradle (смотри если exe нет)
           files: VibeToon-Windows-Artifacts.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
