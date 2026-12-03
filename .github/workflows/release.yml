@@ -19,12 +19,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install deps
+        run: npm ci
       - name: Build web preview
+        run: npm run build
+      - name: List dist
+        run: ls -lh dist && ls -lh dist/assets
+      - name: Zip web preview
+        run: zip -r VibeToon-Web-Preview.zip dist
+      - name: Zip source
         run: |
-          npm ci
-          npm run build
-          zip -r VibeToon-Web-Preview.zip dist
-          tar -czf VibeToon-Emulator-Source.tar.gz --exclude=node_modules --exclude=.git --exclude=dist --exclude=release --exclude=app-desktop/build --exclude=core/build --exclude=shim/build .
+          zip -r VibeToon-Emulator-Source.zip . -x "node_modules/*" ".git/*" "dist/*" "release/*" "*.log" || true
+          ls -lh *.zip
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -39,6 +45,6 @@ jobs:
             - Инструкция: npm ci && npm run build:win  или  ./gradlew :app-desktop:packageExe
           files: |
             VibeToon-Web-Preview.zip
-            VibeToon-Emulator-Source.tar.gz
+            VibeToon-Emulator-Source.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
