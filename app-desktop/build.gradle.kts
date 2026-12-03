@@ -16,12 +16,7 @@ dependencies {
     implementation(compose.materialIconsExtended)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.1")
-    implementation("org.jetbrains.skiko:skiko-awt:0.8.15")
-    // Media & PSD
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    // FFmpeg via javacv for export
-    implementation("org.bytedeco:javacv-platform:1.5.10")
-    implementation("com.github.junrar:junrar:7.5.5")
 }
 
 compose.desktop {
