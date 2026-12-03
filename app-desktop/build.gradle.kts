@@ -30,13 +30,21 @@ compose.desktop {
             description = "VibeToon - 2D Animation Studio for Windows (ported from Android)"
             copyright = "© hochykvasik"
             windows {
-                iconFile.set(project.file("src/main/resources/icons/vibetoon.ico"))
+                val ico = project.file("src/main/resources/icons/vibetoon.ico")
+                if (ico.exists()) iconFile.set(ico)
                 menuGroup = "VibeToon"
                 upgradeUuid = "A1B2C3D4-E5F6-7890-ABCD-EF1234567890"
                 perUserInstall = true
             }
-            linux { iconFile.set(project.file("src/main/resources/icons/vibetoon.png")) }
-            macOS { iconFile.set(project.file("src/main/resources/icons/vibetoon.icns")); bundleID = "com.vibetoon.desktop" }
+            linux { 
+                val png = project.file("src/main/resources/icons/vibetoon.png")
+                if (png.exists()) iconFile.set(png)
+            }
+            macOS { 
+                val icns = project.file("src/main/resources/icons/vibetoon.icns")
+                if (icns.exists()) iconFile.set(icns)
+                bundleID = "com.vibetoon.desktop" 
+            }
         }
         buildTypes.release.proguard { isEnabled = false }
     }
