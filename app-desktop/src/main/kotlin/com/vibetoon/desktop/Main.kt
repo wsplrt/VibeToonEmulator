@@ -1,6 +1,7 @@
 package com.vibetoon.desktop
 
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
@@ -28,6 +29,7 @@ fun main() = application {
     var selectedProject by remember { mutableStateOf<String?>(null) }
     var isDark by remember { mutableStateOf(false) }
 
+    val scope = rememberCoroutineScope()
     val windowState = rememberWindowState(width = 1280.dp, height = 800.dp)
 
     // Crash reporter (same as Android CrashReporter.kt, but writes to %APPDATA%/VibeToon/crash.log)
@@ -47,9 +49,11 @@ fun main() = application {
                     projectsDir = projectsDir,
                     onOpen = { id -> selectedProject = id; showProjects = false },
                     onNewProject = { spec ->
-                        val id = DesktopProjectOps.create(context, spec)
-                        selectedProject = id
-                        showProjects = false
+                        scope.launch {
+                            val id = DesktopProjectOps.create(context, spec)
+                            selectedProject = id
+                            showProjects = false
+                        }
                     },
                     isDark = isDark,
                     onToggleTheme = { isDark = !isDark }
@@ -81,7 +85,7 @@ object DesktopProjectOps {
     suspend fun create(ctx: WindowsContext, spec: NewProjectSpec): String = withContext(Dispatchers.IO) {
         // Reuses domain ProjectRepository logic 1:1 (ProjectRepository.kt now uses WindowsContext)
         val repo = com.vibetoon.data.ProjectRepository(ctx)
-        repo.create(com.vibetoon.domain.project.NewProjectSpec(spec.name, spec.width, spec.height, spec.fps, spec.background)).id
+        repo.create(com.vibetoon.domain.project.NewProjectSpec(spec.name, spec.width, spec.height, spec.fps, spec.background.toLong() and 0xFFFFFFFFL)).id
     }
 }
 data class NewProjectSpec(val name: String, val width: Int, val height: Int, val fps: Int, val background: Int)

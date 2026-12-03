@@ -70,5 +70,3 @@ class ClipData {
 }
 class ClipboardManager { fun setPrimaryClip(c: ClipData){ java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(""), null) } }
 class ContentResolver
-class Resources { val configuration = android.content.res.Configuration() }
-object res { class Configuration(var screenWidthDp:Int=1920, var screenHeightDp:Int=1080, var densityDpi:Int=160, var smallestScreenWidthDp:Int=600) }

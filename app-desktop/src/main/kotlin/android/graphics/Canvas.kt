@@ -32,7 +32,7 @@ class Canvas {
     fun rotate(deg: Float) { g2d?.rotate(Math.toRadians(deg.toDouble())) }
     fun clipRect(r: RectF) { g2d?.clipRect(r.left.toInt(), r.top.toInt(), r.width().toInt(), r.height().toInt()) }
 }
-class Paint(flags: Int = 0) {
+open class Paint(flags: Int = 0) {
     var color: Int = Color.BLACK
     var alpha: Int = 255
     var strokeWidth: Float = 1f

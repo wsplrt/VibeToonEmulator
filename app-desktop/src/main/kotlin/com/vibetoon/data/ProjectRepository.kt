@@ -66,7 +66,7 @@ class ProjectRepository(private val context: Context) {
         dir(id).mkdirs()
         val tmp = File(dir(id), "project.json.tmp")
         val target = jsonFile(id)
-        tmp.writeText(ProjectJson.encode(data).getOrThrow())
+        tmp.writeText(ProjectJson.encode(data))
         if (!tmp.renameTo(target)) {
             tmp.copyTo(target, overwrite = true)
             tmp.delete()
