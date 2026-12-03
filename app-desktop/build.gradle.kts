@@ -31,18 +31,16 @@ compose.desktop {
             copyright = "© hochykvasik"
             windows {
                 val ico = project.file("src/main/resources/icons/vibetoon.ico")
-                if (ico.exists()) iconFile.set(ico)
+                if (ico.exists() && ico.length() > 0) iconFile.set(ico)
                 menuGroup = "VibeToon"
                 upgradeUuid = "A1B2C3D4-E5F6-7890-ABCD-EF1234567890"
                 perUserInstall = true
             }
             linux { 
                 val png = project.file("src/main/resources/icons/vibetoon.png")
-                if (png.exists()) iconFile.set(png)
+                if (png.exists() && png.length() > 0) iconFile.set(png)
             }
             macOS { 
-                val icns = project.file("src/main/resources/icons/vibetoon.icns")
-                if (icns.exists()) iconFile.set(icns)
                 bundleID = "com.vibetoon.desktop" 
             }
         }
