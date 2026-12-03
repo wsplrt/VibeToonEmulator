@@ -13,66 +13,34 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.9
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Check project structure
-        shell: bash
-        run: |
-          ls -R app-desktop/src/main/kotlin | head -n 100
-          ls core/src/main/kotlin/com/vibetoon/domain | head -n 20
-          cat app-desktop/build.gradle.kts | head -n 80
-          cat settings.gradle.kts
-
-      - name: Build native C++ (optional)
-        shell: bash
-        run: |
-          cmake -B app-desktop/src/main/cpp/build -S app-desktop/src/main/cpp -DCMAKE_BUILD_TYPE=Release || echo "cmake not found"
-          cmake --build app-desktop/src/main/cpp/build --config Release || echo "C++ build optional"
-
       - name: Build Kotlin .exe (Compose Desktop)
         shell: bash
         run: |
-          gradle :core:build --info || true
-          gradle :shim:build --info || true
-          gradle :app-desktop:packageExe --info --stacktrace || true
-          echo "=== LIST BUILD OUTPUT ==="
-          ls -R app-desktop/build || true
-          find app-desktop/build -type f -name "*.exe" 2>/dev/null | head -n 20
-          find app-desktop/build -type f -name "*.msi" 2>/dev/null | head -n 20
-          echo "=== COMPOSE BINARIES ==="
-          ls -R app-desktop/build/compose 2>/dev/null | head -n 100 || echo "no compose dir"
-
-      - name: Build Web (Vite) — always succeeds
+          chmod +x ./gradlew || true
+          ./gradlew :core:build --info || true
+          ./gradlew :shim:build --info || true
+          ./gradlew :app-desktop:packageExe --info --stacktrace
+          echo "=== BUILD OUTPUT ==="
+          ls -R app-desktop/build 2>&1 | head -n 300 || echo "no build dir"
+          find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) 2>&1 | head -n 20
+      - name: Build Web (Vite)
         shell: bash
         run: |
           npm ci
           npm run build
           ls -lh dist
-          du -sh dist
-
-      - name: Try Electron (fallback)
-        shell: bash
-        run: |
-          npm install --save-dev electron@33.2.1 electron-builder@25.1.8 || true
-          npx electron-builder --win --x64 --publish never || echo "Electron build skipped"
-
-      - name: Gather artifacts
+      - name: Gather
         shell: bash
         run: |
           mkdir -p gather
           cp -r dist gather/dist || true
-          find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) -exec cp {} gather/ \; || true
+          find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) -exec cp -v {} gather/ \; 2>&1 | head -n 20
           ls -lh gather || true
-          find gather -type f | head -n 50
-          # create readable manifest
-          find gather -type f -exec ls -lh {} \; > gather/MANIFEST.txt || true
-          cat gather/MANIFEST.txt || true
-
+          find gather -type f -exec ls -lh {} \; > gather/MANIFEST.txt 2>&1 | head -n 50
+          cat gather/MANIFEST.txt 2>&1 | head -n 100
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -104,9 +72,9 @@ jobs:
           name: VibeToon v0.5.0 Windows (порт с Android)
           body: |
             Автоматическая сборка Windows — ветка ${{ github.ref_name }} (arena/c8a12f61 0.5.0).
-            - Если `VibeToon.exe` есть в архиве — это Kotlin Compose Desktop (Skiko + Desktop GL), нативный без Electron.
-            - Если только `dist/` — значит Kotlin сборка упала, смотри логи раннера (Gradle). Electron fallback тоже в архиве если собрался.
-            - Исходники и веб-превью всегда в релизе `v0.5.0-windows-1.1`.
+            - VibeToon.exe / VibeToon.msi — Kotlin Compose Desktop (Skiko + Desktop GL), нативный без Electron (если в MANIFEST есть)
+            - dist — веб-превью
+            Ручной релиз v0.5.0-windows-1.1 уже содержит веб-превью + сорцы.
           files: VibeToon-Windows-Artifacts.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
