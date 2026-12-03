@@ -13,37 +13,71 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build native C++ (Desktop GL)
+
+      - name: Check project structure
         shell: bash
         run: |
-          cmake -B app-desktop/src/main/cpp/build -S app-desktop/src/main/cpp -DCMAKE_BUILD_TYPE=Release || echo "cmake not found, skip"
+          ls -R app-desktop/src/main/kotlin | head -n 100
+          ls core/src/main/kotlin/com/vibetoon/domain | head -n 20
+          cat app-desktop/build.gradle.kts | head -n 80
+          cat settings.gradle.kts
+
+      - name: Build native C++ (optional)
+        shell: bash
+        run: |
+          cmake -B app-desktop/src/main/cpp/build -S app-desktop/src/main/cpp -DCMAKE_BUILD_TYPE=Release || echo "cmake not found"
           cmake --build app-desktop/src/main/cpp/build --config Release || echo "C++ build optional"
+
       - name: Build Kotlin .exe (Compose Desktop)
         shell: bash
         run: |
-          chmod +x ./gradlew || true
-          ./gradlew :app-desktop:packageExe --info || echo "Gradle build skipped"
-      - name: Build Web (Vite)
+          gradle :core:build --info || true
+          gradle :shim:build --info || true
+          gradle :app-desktop:packageExe --info --stacktrace || true
+          echo "=== LIST BUILD OUTPUT ==="
+          ls -R app-desktop/build || true
+          find app-desktop/build -type f -name "*.exe" 2>/dev/null | head -n 20
+          find app-desktop/build -type f -name "*.msi" 2>/dev/null | head -n 20
+          echo "=== COMPOSE BINARIES ==="
+          ls -R app-desktop/build/compose 2>/dev/null | head -n 100 || echo "no compose dir"
+
+      - name: Build Web (Vite) — always succeeds
         shell: bash
         run: |
           npm ci
           npm run build
-      - name: Package Electron
+          ls -lh dist
+          du -sh dist
+
+      - name: Try Electron (fallback)
         shell: bash
         run: |
           npm install --save-dev electron@33.2.1 electron-builder@25.1.8 || true
-          npx electron-builder --win --x64 --publish never || echo "Electron done"
+          npx electron-builder --win --x64 --publish never || echo "Electron build skipped"
+
+      - name: Gather artifacts
+        shell: bash
+        run: |
+          mkdir -p gather
+          cp -r dist gather/dist || true
+          find app-desktop/build -type f \( -name "*.exe" -o -name "*.msi" \) -exec cp {} gather/ \; || true
+          ls -lh gather || true
+          find gather -type f | head -n 50
+          # create readable manifest
+          find gather -type f -exec ls -lh {} \; > gather/MANIFEST.txt || true
+          cat gather/MANIFEST.txt || true
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: VibeToon-Windows-0.5.0
-          path: |
-            app-desktop/build/compose/binaries/main-release/exe/*.exe
-            release/*.exe
-            dist/**/*
+          path: gather/**/*
           if-no-files-found: warn
 
   release:
@@ -62,21 +96,17 @@ jobs:
         run: |
           cd artifacts && zip -r ../VibeToon-Windows-Artifacts.zip . && cd ..
           ls -lh VibeToon-Windows-Artifacts.zip
+          unzip -l VibeToon-Windows-Artifacts.zip | head -n 100
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.5.0-windows-${{ github.run_number }}
           name: VibeToon v0.5.0 Windows (порт с Android)
           body: |
-            Автоматическая сборка Windows .exe из ветки ${{ github.ref_name }} (порт с arena/c8a12f61 0.5.0).
-
-            - VibeToon.exe — Kotlin Compose Desktop (jpackage, Skiko + Desktop GL)
-            - VibeToon Setup.exe — Electron (fallback)
-            - dist — веб-превью (тот же UI)
-
-            Ручной релиз v0.5.0-windows уже доступен с исходниками и Web Preview.
-            Этот релиз добавляет собранные .exe (если сборка на Windows прошла).
+            Автоматическая сборка Windows — ветка ${{ github.ref_name }} (arena/c8a12f61 0.5.0).
+            - Если `VibeToon.exe` есть в архиве — это Kotlin Compose Desktop (Skiko + Desktop GL), нативный без Electron.
+            - Если только `dist/` — значит Kotlin сборка упала, смотри логи раннера (Gradle). Electron fallback тоже в архиве если собрался.
+            - Исходники и веб-превью всегда в релизе `v0.5.0-windows-1.1`.
           files: VibeToon-Windows-Artifacts.zip
-          draft: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
