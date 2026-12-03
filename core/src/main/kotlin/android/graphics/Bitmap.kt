@@ -8,7 +8,7 @@ import javax.imageio.ImageIO
  * Desktop shim for android.graphics.Bitmap -> BufferedImage + Skia.
  * Real-time translator: Android Canvas calls -> Java2D / Skiko / OpenGL.
  */
-class Bitmap internal constructor(
+class Bitmap constructor(
     val image: BufferedImage,
     val config: Config = Config.ARGB_8888
 ) {
