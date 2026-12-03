@@ -1,0 +1,23 @@
+.gradle/
+build/
+dist/
+release/
+node_modules/
+.idea/
+*.iml
+out/
+.DS_Store
+Thumbs.db
+*.log
+app-desktop/build/
+core/build/
+shim/build/
+src-tauri/target/
+# native
+app-desktop/src/main/cpp/build/
+# windows exe output
+release/
+*.exe
+*.msi
+*.AppImage
+*.deb

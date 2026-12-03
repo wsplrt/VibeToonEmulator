@@ -1,0 +1,1 @@
+Add vibetoon.ico / vibetoon.png here for nativeDistributions.windows.iconFile

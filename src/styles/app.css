@@ -1,0 +1,14 @@
+:root{--bg:#0f1115;--surface:#1a1d23;--surface2:#252932;--border:#2a2f3a;--primary:#8ab4f8;--primary2:#aecbfa;--text:#e8eaed;--muted:#9aa0a6;--radius:12px}
+*{scrollbar-width:thin;scrollbar-color:#3c4043 transparent}
+button{font:inherit}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.btn{background:var(--primary);color:#202124;border:0;padding:8px 16px;border-radius:999px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--primary2)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface2)}
+.chip{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px;background:transparent;color:var(--text);cursor:pointer}
+.chip.active{background:var(--primary);color:#202124;border-color:var(--primary)}
+.canvas-grid{background:
+  linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+  linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size:24px 24px}
